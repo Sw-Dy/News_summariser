@@ -47,8 +47,13 @@ def parse_args():
     parser = argparse.ArgumentParser(description='Pretrain news summarization model')
     
     # Data arguments
-    parser.add_argument('--data_dir', type=str, required=True, help='Directory containing the dataset')
-    parser.add_argument('--tokenizer_path', type=str, required=True, help='Path to the SentencePiece tokenizer model')
+    parser.add_argument('--data_dir', type=str, default=None, help='Directory containing the dataset')
+    parser.add_argument('--data_csv', type=str, default="d:/summariser/data.csv", help='Path to the CSV dataset file')
+    parser.add_argument('--content_column', type=str, default="Content", help='Column name for article content')
+    parser.add_argument('--summary_column', type=str, default="Summary", help='Column name for article summary')
+    parser.add_argument('--tokenizer_path', type=str, default=None, help='Path to the SentencePiece tokenizer model')
+    parser.add_argument('--use_pretrained_tokenizer', type=str, default="facebook/bart-large-cnn", 
+                        help='Pretrained tokenizer to use if tokenizer_path is not provided')
     parser.add_argument('--max_seq_length', type=int, default=1024, help='Maximum sequence length')
     parser.add_argument('--max_summary_length', type=int, default=128, help='Maximum summary length')
     parser.add_argument('--long_text_strategy', type=str, default='sliding_window', 
@@ -56,6 +61,7 @@ def parse_args():
     parser.add_argument('--sliding_window_size', type=int, default=1024, help='Size of sliding window')
     parser.add_argument('--sliding_window_stride', type=int, default=512, help='Stride of sliding window')
     parser.add_argument('--head_ratio', type=float, default=0.5, help='Ratio of head tokens for head_tail strategy')
+    parser.add_argument('--train_test_split', type=float, default=0.1, help='Ratio of test set')
     
     # Model arguments
     parser.add_argument('--model_config', type=str, required=True, help='Path to model configuration file')
@@ -127,23 +133,88 @@ def main():
         json.dump(vars(args), f, indent=4)
     
     # Load tokenizer
-    logger.info(f"Loading tokenizer from {args.tokenizer_path}")
-    tokenizer = SentencePieceTokenizer(args.tokenizer_path)
+    if args.tokenizer_path:
+        logger.info(f"Loading tokenizer from {args.tokenizer_path}")
+        tokenizer = SentencePieceTokenizer(args.tokenizer_path)
+    else:
+        logger.info(f"Loading pretrained tokenizer from {args.use_pretrained_tokenizer}")
+        from transformers import AutoTokenizer
+        tokenizer = AutoTokenizer.from_pretrained(args.use_pretrained_tokenizer)
     
     # Create dataset and dataloaders
     logger.info("Creating dataset and dataloaders")
-    train_dataloader, val_dataloader = create_dataloaders(
-        data_dir=args.data_dir,
-        tokenizer=tokenizer,
-        max_seq_length=args.max_seq_length,
-        max_summary_length=args.max_summary_length,
-        batch_size=args.batch_size,
-        long_text_strategy=args.long_text_strategy,
-        sliding_window_size=args.sliding_window_size,
-        sliding_window_stride=args.sliding_window_stride,
-        head_ratio=args.head_ratio,
-        pretraining_mode=True
-    )
+    if args.data_csv:
+        logger.info(f"Loading data from CSV file: {args.data_csv}")
+        import pandas as pd
+        from sklearn.model_selection import train_test_split
+        
+        # Load CSV data
+        df = pd.read_csv(args.data_csv)
+        logger.info(f"Loaded {len(df)} examples from CSV")
+        
+        # Split into train and validation sets
+        train_df, val_df = train_test_split(df, test_size=args.train_test_split, random_state=args.seed)
+        logger.info(f"Split into {len(train_df)} training and {len(val_df)} validation examples")
+        
+        # Create custom dataset
+        from src.data.dataset import NewsSummarizationDataset
+        
+        train_dataset = NewsSummarizationDataset(
+            texts=train_df[args.content_column].tolist(),
+            summaries=train_df[args.summary_column].tolist(),
+            tokenizer=tokenizer,
+            max_seq_length=args.max_seq_length,
+            max_summary_length=args.max_summary_length,
+            long_text_strategy=args.long_text_strategy,
+            sliding_window_size=args.sliding_window_size,
+            sliding_window_stride=args.sliding_window_stride,
+            head_ratio=args.head_ratio,
+            pretraining_mode=True
+        )
+        
+        val_dataset = NewsSummarizationDataset(
+            texts=val_df[args.content_column].tolist(),
+            summaries=val_df[args.summary_column].tolist(),
+            tokenizer=tokenizer,
+            max_seq_length=args.max_seq_length,
+            max_summary_length=args.max_summary_length,
+            long_text_strategy=args.long_text_strategy,
+            sliding_window_size=args.sliding_window_size,
+            sliding_window_stride=args.sliding_window_stride,
+            head_ratio=args.head_ratio,
+            pretraining_mode=True
+        )
+        
+        # Create dataloaders
+        train_dataloader = DataLoader(
+            train_dataset,
+            batch_size=args.batch_size,
+            shuffle=True,
+            num_workers=4,
+            pin_memory=True
+        )
+        
+        val_dataloader = DataLoader(
+            val_dataset,
+            batch_size=args.batch_size,
+            shuffle=False,
+            num_workers=4,
+            pin_memory=True
+        )
+    else:
+        # Use original dataloader creation
+        train_dataloader, val_dataloader = create_dataloaders(
+            data_dir=args.data_dir,
+            tokenizer=tokenizer,
+            max_seq_length=args.max_seq_length,
+            max_summary_length=args.max_summary_length,
+            batch_size=args.batch_size,
+            long_text_strategy=args.long_text_strategy,
+            sliding_window_size=args.sliding_window_size,
+            sliding_window_stride=args.sliding_window_stride,
+            head_ratio=args.head_ratio,
+            pretraining_mode=True
+        )
     
     # Load model configuration
     if os.path.exists(args.model_config):
