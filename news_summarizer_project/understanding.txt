@@ -1,0 +1,447 @@
+# NEWS SUMMARIZER PROJECT: COMPREHENSIVE UNDERSTANDING
+
+## PROJECT OVERVIEW
+
+The News Summarizer Project is a state-of-the-art abstractive text summarization system built from scratch. It uses a custom transformer-based encoder-decoder architecture to generate concise, coherent summaries of news articles while maintaining factual accuracy. The project implements modern NLP techniques including BART-style bidirectional encoding, PEGASUS-style pretraining, and hallucination reduction mechanisms.
+
+## PROJECT STRUCTURE
+
+The project follows a modular structure with clear separation of concerns:
+
+```
+news_summarizer_project/
+├── src/                  # Source code
+│   ├── data/             # Data processing and dataset classes
+│   ├── models/           # Model architecture implementation
+│   ├── trainers/         # Training and fine-tuning logic
+│   ├── evaluation/       # Evaluation metrics and pipeline
+│   ├── utils/            # Utility functions and tokenizer
+│   ├── api/              # FastAPI server implementation
+│   ├── configs/          # Configuration files
+│   └── experiments/      # Experiment tracking and analysis
+├── scripts/              # Executable scripts for various tasks
+├── checkpoints/          # Model checkpoints
+├── logs/                 # Training and evaluation logs
+├── tokenizer/            # Trained tokenizer files
+└── README.md             # Project documentation
+```
+
+## DATA PROCESSING COMPONENTS
+
+### src/data/explore_dataset.py
+- **Purpose**: Analyzes and visualizes the dataset to understand its characteristics
+- **Functions**:
+  - `load_dataset()`: Loads the raw dataset
+  - `compute_statistics()`: Calculates text length, vocabulary size, etc.
+  - `visualize_distributions()`: Creates plots of text length distributions
+  - `analyze_content()`: Performs topic analysis and keyword extraction
+
+### src/data/clean_text.py
+- **Purpose**: Preprocesses raw text data for training
+- **Functions**:
+  - `normalize_text()`: Standardizes text formatting
+  - `remove_noise()`: Eliminates irrelevant content (ads, boilerplate)
+  - `segment_sentences()`: Splits text into sentences
+  - `filter_articles()`: Removes articles that don't meet quality criteria
+
+### src/data/dataset.py
+- **Purpose**: Creates PyTorch datasets for training and evaluation
+- **Classes**:
+  - `SummarizationDataset`: Base dataset class for summarization tasks
+  - `PretrainingDataset`: Dataset for masked span prediction pretraining
+  - `FinetuningDataset`: Dataset for supervised summarization fine-tuning
+  - `InferenceDataset`: Dataset for model inference
+- **Functions**:
+  - `create_data_loaders()`: Builds DataLoader objects with appropriate collation
+  - `prepare_batch()`: Handles tokenization and tensor conversion
+
+### src/utils/tokenizer.py
+- **Purpose**: Manages text tokenization using SentencePiece
+- **Functions**:
+  - `train_tokenizer()`: Trains a new SentencePiece tokenizer on the dataset
+  - `SentencePieceTokenizer`: Wrapper class for the tokenizer with PyTorch integration
+
+## MODEL ARCHITECTURE COMPONENTS
+
+### src/models/transformer_sd.py
+- **Purpose**: Implements the core transformer architecture
+- **Classes**:
+  - `EmbeddingLayer`: Token and position embedding with multiple positional encoding options
+  - `MultiHeadSelfAttention`: Self-attention mechanism with optional Flash Attention
+  - `CrossAttention`: Attention between encoder and decoder
+  - `FeedForward`: Position-wise feed-forward network
+  - `EncoderLayer`: Single layer of the encoder
+  - `DecoderLayer`: Single layer of the decoder
+  - `Encoder`: Full encoder stack
+  - `Decoder`: Full decoder stack
+  - `Seq2SeqModel`: Complete sequence-to-sequence model
+
+### src/models/inference.py
+- **Purpose**: Handles text generation and decoding strategies
+- **Classes**:
+  - `BeamSearchGenerator`: Implements beam search decoding
+  - `SamplingGenerator`: Implements sampling-based decoding
+- **Functions**:
+  - `summarize_text()`: High-level function for text summarization
+
+### src/models/factuality.py
+- **Purpose**: Reduces hallucinations in generated summaries
+- **Classes**:
+  - `EntityExtractor`: Extracts named entities from text
+  - `FactualityChecker`: Verifies factual consistency using NLI
+  - `EntityConsistencyChecker`: Ensures entity consistency between source and summary
+  - `HallucinationReducer`: Combines multiple strategies to reduce hallucinations
+  - `RAGSummarizer`: Implements Retrieval-Augmented Generation for improved factuality
+
+## TRAINING COMPONENTS
+
+### scripts/pretrain.py
+- **Purpose**: Handles model pretraining
+- **Functions**:
+  - Parses command-line arguments for data, model, and training parameters
+  - Loads tokenizer and creates dataloaders
+  - Initializes the Seq2SeqModel and pretraining trainer
+  - Executes training with logging and checkpointing
+
+### scripts/finetune.py
+- **Purpose**: Fine-tunes the pretrained model on summarization data
+- **Functions**:
+  - Parses command-line arguments for data, model, and training parameters
+  - Loads tokenizer and creates dataloaders
+  - Initializes the Seq2SeqModel and fine-tuning trainer
+  - Executes training with logging and checkpointing
+
+### src/trainers/trainer.py
+- **Purpose**: Implements the training loop and optimization
+- **Classes**:
+  - `Trainer`: Base trainer class with common functionality
+  - `PretrainTrainer`: Specialized trainer for masked span prediction
+  - `FinetuneTrainer`: Specialized trainer for supervised fine-tuning
+- **Functions**:
+  - `train_step()`: Performs a single training step
+  - `validate()`: Evaluates model on validation data
+  - `save_checkpoint()`: Saves model state
+  - `load_checkpoint()`: Restores model state
+
+## EVALUATION COMPONENTS
+
+### scripts/evaluate.py
+- **Purpose**: Evaluates model performance on test data
+- **Functions**:
+  - Parses command-line arguments for data, model, and evaluation parameters
+  - Loads model and creates dataloaders
+  - Generates summaries using beam search or sampling
+  - Computes evaluation metrics and saves results
+
+### src/evaluation/metrics.py
+- **Purpose**: Implements evaluation metrics for summarization
+- **Classes**:
+  - `SummarizationEvaluator`: Computes multiple metrics for summarization quality
+- **Functions**:
+  - `compute_rouge()`: Calculates ROUGE scores
+  - `compute_bleu()`: Calculates BLEU scores
+  - `compute_bertscore()`: Calculates BERTScore
+  - `compute_length_stats()`: Analyzes summary length characteristics
+  - `compute_novelty()`: Measures n-gram novelty
+  - `compute_extractive_fragments()`: Identifies copied text spans
+
+## CHECKPOINTING AND EXPORT
+
+### src/utils/checkpoint.py
+- **Purpose**: Handles model saving, loading, and export
+- **Functions**:
+  - `save_checkpoint()`: Saves model, optimizer, and scheduler states
+  - `load_checkpoint()`: Restores model, optimizer, and scheduler states
+  - `export_for_inference()`: Prepares model for deployment
+  - `export_to_onnx()`: Converts model to ONNX format
+  - `create_model_card()`: Generates a model card with performance metrics
+
+### scripts/export_model.py
+- **Purpose**: Exports trained models for deployment
+- **Functions**:
+  - Parses command-line arguments for model and export configurations
+  - Loads tokenizer and Seq2SeqModel
+  - Exports model in PyTorch and/or ONNX format
+  - Generates a model card
+
+## API SERVER COMPONENTS
+
+### src/api/server.py
+- **Purpose**: Implements a FastAPI server for model serving
+- **Classes**:
+  - `SummarizationRequest`: Pydantic model for request validation
+  - `SummarizationResponse`: Pydantic model for response formatting
+- **Functions**:
+  - `load_model()`: Loads model components for inference
+  - `/summarize`: Endpoint for text summarization
+  - `/health`: Endpoint for server health check
+  - `start_server()`: Initializes and runs the FastAPI application
+
+### src/api/client.py
+- **Purpose**: Provides a client for interacting with the API
+- **Functions**:
+  - `summarize_text()`: Sends summarization requests to the API
+  - `check_server_health()`: Verifies server status
+  - Command-line interface for text input and parameter configuration
+
+### scripts/run_api_server.py
+- **Purpose**: Simplifies running the API server
+- **Functions**:
+  - Parses command-line arguments for model and server configuration
+  - Calls the start_server function from src/api/server.py
+
+## HOW TO USE THE CODE
+
+### Environment Setup
+
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd news_summarizer_project
+   ```
+
+2. Set up the environment:
+   ```bash
+   bash scripts/setup.sh
+   ```
+
+3. Verify the environment:
+   ```bash
+   bash scripts/check_env.sh
+   ```
+
+### Data Preparation
+
+1. Explore the dataset:
+   ```bash
+   python src/data/explore_dataset.py --data_dir <path-to-kaggle-dataset>
+   ```
+
+2. Clean and preprocess the dataset:
+   ```bash
+   python src/data/clean_text.py --data_dir <path-to-kaggle-dataset> --output_dir /path/to/output --lowercase --segment_sentences
+   ```
+
+3. Train the tokenizer:
+   ```bash
+   python src/utils/tokenizer.py --data_dir /path/to/cleaned_data --output_dir /path/to/tokenizer --vocab_size 32000
+   ```
+
+4. Prepare the dataset for training:
+   ```bash
+   python src/data/dataset.py --data_dir /path/to/cleaned_data --tokenizer_path /path/to/tokenizer/model.model --output_dir /path/to/processed_data
+   ```
+
+### Model Training
+
+1. Pretraining:
+   ```bash
+   python scripts/pretrain.py --config configs/pretrain.yaml
+   ```
+   - This trains the model using masked span prediction on a large corpus
+   - Checkpoints are saved to the directory specified in the config
+
+2. Fine-tuning:
+   ```bash
+   python scripts/finetune.py --config configs/finetune.yaml
+   ```
+   - This fine-tunes the pretrained model on the summarization task
+   - Uses teacher forcing with the reference summaries
+
+### Model Evaluation
+
+Evaluate the model on test data:
+```bash
+python scripts/evaluate.py --config configs/eval.yaml
+```
+- This generates summaries for test articles and computes metrics
+- Results are saved to the specified output directory
+
+### Model Export
+
+Export the model for deployment:
+```bash
+python scripts/export_model.py --checkpoint_path /path/to/finetuned_model/checkpoint.pt --config_path /path/to/finetuned_model/config.json --tokenizer_path /path/to/tokenizer/model.model --output_dir /path/to/exported_model --export_format pt
+```
+- This prepares the model for inference, with options for quantization
+- Generates a model card with performance metrics
+
+### API Server
+
+1. Start the API server:
+   ```bash
+   python scripts/run_api_server.py --model_path /path/to/exported_model/model.pt --tokenizer_path /path/to/tokenizer/model.model --config_path /path/to/exported_model/config.json --port 8000
+   ```
+
+2. Use the client to interact with the API:
+   ```bash
+   python src/api/client.py --text "Your text to summarize" --api_url http://localhost:8000/summarize --pretty
+   ```
+
+3. Or use a file as input:
+   ```bash
+   python src/api/client.py --file /path/to/article.txt --output_file /path/to/summary.json --pretty
+   ```
+
+## DETAILED COMPONENT DESCRIPTIONS
+
+### Transformer Architecture (src/models/transformer_sd.py)
+
+The transformer architecture follows the original "Attention Is All You Need" paper with several modern improvements:
+
+1. **EmbeddingLayer**:
+   - Combines token embeddings with positional information
+   - Supports three positional encoding types:
+     - Learned: Trainable position embeddings
+     - Sinusoidal: Fixed sinusoidal patterns
+     - RoPE: Rotary Position Embedding for better relative position modeling
+
+2. **MultiHeadSelfAttention**:
+   - Splits queries, keys, and values into multiple heads
+   - Computes scaled dot-product attention
+   - Supports Flash Attention for faster computation
+   - Implements multi-query attention option for efficiency
+   - Uses causal masking in the decoder
+
+3. **CrossAttention**:
+   - Connects encoder outputs to decoder inputs
+   - Allows decoder to focus on relevant parts of the source text
+
+4. **FeedForward**:
+   - Two-layer network with GELU activation
+   - Implements SwiGLU variant for improved performance
+
+5. **EncoderLayer and DecoderLayer**:
+   - Combine attention and feed-forward components
+   - Apply layer normalization (Pre-LN or Post-LN)
+   - Include dropout for regularization
+
+6. **Encoder and Decoder**:
+   - Stack multiple layers with optional gradient checkpointing
+   - Support for layer-wise learning rate decay
+
+7. **Seq2SeqModel**:
+   - Combines encoder and decoder
+   - Handles shared embedding option
+   - Implements text generation with beam search and sampling
+
+### Pretraining Objectives (scripts/pretrain.py)
+
+The model uses two pretraining objectives:
+
+1. **Masked Span Prediction**:
+   - Inspired by PEGASUS, masks entire sentences
+   - Focuses on important sentences identified by ROUGE scores
+   - Trains the model to reconstruct the masked content
+
+2. **Sentence Permutation**:
+   - Randomly shuffles sentences in the document
+   - Trains the model to restore the correct order
+   - Helps learn document structure and coherence
+
+### Fine-tuning Process (scripts/finetune.py)
+
+Fine-tuning adapts the pretrained model to summarization:
+
+1. Uses teacher forcing with reference summaries
+2. Applies label smoothing to prevent overconfidence
+3. Implements mixed precision training for efficiency
+4. Uses learning rate scheduling with warmup and decay
+5. Supports gradient accumulation for larger batch sizes
+
+### Hallucination Reduction (src/models/factuality.py)
+
+The project implements multiple strategies to reduce hallucinations:
+
+1. **Entity Extraction and Verification**:
+   - Identifies named entities in source and summary
+   - Checks for entity consistency and factual accuracy
+
+2. **NLI-based Factuality Checking**:
+   - Uses a pretrained NLI model to verify entailment
+   - Scores summary sentences based on support from the source
+
+3. **Retrieval-Augmented Generation (RAG)**:
+   - Retrieves relevant information from a knowledge base
+   - Incorporates this information during generation
+   - Provides external factual grounding
+
+4. **Candidate Reranking**:
+   - Generates multiple summary candidates
+   - Ranks them based on factuality scores
+   - Selects the most factually accurate summary
+
+### API Server Implementation (src/api/server.py)
+
+The FastAPI server provides a production-ready interface:
+
+1. **Endpoints**:
+   - `/summarize`: Accepts text and returns a summary
+   - `/health`: Returns server status information
+
+2. **Request Parameters**:
+   - Text input (string or file)
+   - Generation parameters (max_length, num_beams, etc.)
+   - Hallucination reduction options
+
+3. **Response Format**:
+   - Generated summary
+   - Metadata (generation time, model version)
+   - Factuality scores (if requested)
+
+4. **Performance Optimizations**:
+   - Model quantization for reduced memory footprint
+   - Batched processing for higher throughput
+   - Caching for frequently requested content
+
+## CONFIGURATION OPTIONS
+
+The project uses YAML configuration files for flexibility:
+
+### Model Configuration
+- `model_dim`: Dimension of model embeddings
+- `num_heads`: Number of attention heads
+- `num_layers`: Number of encoder/decoder layers
+- `ffn_dim`: Dimension of feed-forward networks
+- `dropout`: Dropout probability
+- `attention_dropout`: Dropout in attention layers
+- `activation`: Activation function (GELU, SwiGLU)
+- `norm_type`: Normalization type (Pre-LN, Post-LN)
+- `share_embeddings`: Whether to share embeddings
+- `positional_encoding`: Type of positional encoding
+
+### Training Configuration
+- `batch_size`: Batch size for training
+- `gradient_accumulation_steps`: Steps for gradient accumulation
+- `learning_rate`: Initial learning rate
+- `warmup_steps`: Steps for learning rate warmup
+- `max_steps`: Total training steps
+- `weight_decay`: L2 regularization strength
+- `label_smoothing`: Label smoothing factor
+- `clip_grad_norm`: Gradient clipping threshold
+- `fp16`: Whether to use mixed precision training
+
+### Generation Configuration
+- `max_length`: Maximum summary length
+- `min_length`: Minimum summary length
+- `num_beams`: Beam size for beam search
+- `length_penalty`: Penalty for longer sequences
+- `no_repeat_ngram_size`: Size of n-grams to block repetition
+- `do_sample`: Whether to use sampling
+- `top_k`: Top-k sampling parameter
+- `top_p`: Nucleus sampling parameter
+- `temperature`: Sampling temperature
+
+### Hallucination Reduction Configuration
+- `reduce_hallucinations`: Whether to apply hallucination reduction
+- `factuality_threshold`: Minimum factuality score
+- `entity_consistency_weight`: Weight for entity consistency
+- `nli_weight`: Weight for NLI-based factuality
+- `use_rag`: Whether to use RAG
+- `knowledge_base_path`: Path to knowledge base for RAG
+
+## CONCLUSION
+
+The News Summarizer Project provides a complete pipeline for abstractive text summarization, from data preprocessing to model deployment. It implements state-of-the-art techniques for transformer-based sequence-to-sequence modeling, with special focus on factual accuracy and hallucination reduction. The modular design allows for easy experimentation and extension, while the API server enables practical deployment in production environments.
+
+The project demonstrates how to build a complex NLP system from scratch, incorporating best practices from recent research while maintaining a clean, maintainable codebase. By following the instructions in this document, users can train their own summarization models, evaluate their performance, and deploy them for real-world applications.

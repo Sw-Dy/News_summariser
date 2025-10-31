@@ -1,0 +1,14 @@
+torch>=2.0.0
+torchvision
+sentencepiece
+transformers
+datasets
+accelerate
+bitsandbytes
+faiss-cpu
+nltk
+rouge_score
+bert_score
+fastapi
+uvicorn
+wandb
